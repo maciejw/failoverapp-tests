@@ -1,0 +1,20 @@
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    env_file:
+      - ./.local/sql.env
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+
+  worker:
+    build:
+      context: .
+      dockerfile: FailoverWorker/Dockerfile
+    scale: 2
+    depends_on:
+      - sql
+    env_file:
+      - ./.local/sql.env
+    environment:
+      ConnectionStrings__Database: "Server=sql;Database=tempdb;User ID=sa;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5;Pooling=False;ConnectRetryCount=0"

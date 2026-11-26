@@ -1,0 +1,7 @@
+**
+!FailoverWorker/
+!FailoverWorker/**
+!SqlServerExclusiveWork/
+!SqlServerExclusiveWork/**
+**/bin/
+**/obj/
