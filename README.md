@@ -18,9 +18,13 @@ SQL Server uses the first entry. Compose expands the second for the worker. For 
 
 Both workers request the same exclusive session-owned application lock in `tempdb`. Each replica opens one non-pooled SQL connection per acquisition attempt. The scoped workload owns that connection. After acquiring the lock, the workload executes every batch on that same open session. If the session disconnects, the worker abandons the attempt and must acquire the lock again on a fresh session. After each 60-second SQL lock timeout, the standby logs a heartbeat and immediately waits again on the same session. The active worker logs its heartbeat after each successful query.
 
-On a transient SQL failure, Polly retries the entire session with exponential backoff and jitter. The base delay is two seconds and the maximum is 30 seconds. Each attempt opens a fresh connection and acquires the lock before running work. Retry counts span the worker lifetime. A normal standby timeout stays within the same attempt.
+By default the active worker keeps the lock across batches. To let both replicas compete after each batch, set `$env:ExclusiveWork__DatabaseTimeWork__ReleaseLockAfterEachBatch = 'true'` in PowerShell before running Compose. In this mode each successful batch ends its session and the worker opens a fresh connection to acquire the lock again. The lock covers the entire batch. Either replica can win consecutive batches.
 
-To try failover, identify the worker logging database times and kill that container. For example, if worker 2 owns the lock:
+Each workload uses named `ExclusiveWorkOptions` keyed by its concrete type name. For example, `DatabaseTimeWork` reads the `ExclusiveWork:DatabaseTimeWork` section of `FailoverWorker/appsettings.json` at startup. Set `$env:ExclusiveWork__DatabaseTimeWork__LockWaitTimeout = '00:00:10'` before starting Compose for a ten-second standby heartbeat. To override a setting in code after workload registration, use `services.Configure<ExclusiveWorkOptions>(nameof(DatabaseTimeWork), options => options.ReleaseLockAfterEachBatch = true)`.
+
+On a transient SQL failure, Polly retries the entire session with exponential backoff and jitter. The base delay is two seconds and the maximum is 30 seconds. Each attempt opens a fresh connection and acquires the lock before running work. In per-batch mode the retry count resets after each successful batch. A normal standby timeout stays within the same attempt.
+
+To try failover in the default mode, identify the worker logging database times and kill that container. For example, if worker 2 owns the lock:
 
 ```powershell
 podman kill failoverapp-tests-worker-2

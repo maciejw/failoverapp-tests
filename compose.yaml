@@ -18,3 +18,5 @@ services:
       - ./.local/sql.env
     environment:
       ConnectionStrings__Database: "Server=sql;Database=tempdb;User ID=sa;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5;Pooling=False;ConnectRetryCount=0"
+      ExclusiveWork__DatabaseTimeWork__ReleaseLockAfterEachBatch:
+      ExclusiveWork__DatabaseTimeWork__LockWaitTimeout:

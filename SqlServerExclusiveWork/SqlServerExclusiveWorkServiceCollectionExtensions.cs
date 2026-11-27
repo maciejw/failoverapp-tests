@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace SqlServerExclusiveWork;
 
@@ -10,10 +11,15 @@ public static class SqlServerExclusiveWorkServiceCollectionExtensions
     /// <typeparam name="TWork">The concrete workload whose resource name identifies the application lock.</typeparam>
     /// <param name="services">The host's service collection.</param>
     /// <returns>The same service collection for further registration.</returns>
-    /// <remarks>The service resolves one workload per session attempt and reuses it across standby waits and active batches.</remarks>
+    /// <remarks>Binds options from ExclusiveWork:&lt;workload type name&gt; in the host configuration.</remarks>
     public static IServiceCollection AddExclusiveSqlServerWorkload<TWork>(this IServiceCollection services)
         where TWork : class, ISqlServerWorkload
     {
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConfigureOptions<ExclusiveWorkOptions>, ConfigureExclusiveWorkOptions>());
+        services.AddOptions<ExclusiveWorkOptions>(typeof(TWork).Name)
+            .Validate(o => o.LockWaitTimeout > TimeSpan.Zero && o.LockWaitTimeout.TotalMilliseconds <= int.MaxValue,
+                "LockWaitTimeout must be positive and fit in a SQL Server integer in milliseconds.")
+            .ValidateOnStart();
         services.TryAddScoped<TWork>();
         return services.AddHostedService<ExclusiveWorkService<TWork>>();
     }
