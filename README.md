@@ -7,7 +7,13 @@ podman compose up -d --build
 podman compose logs -f worker
 ```
 
-Compose reads the Git-ignored `.local/sql.env`. On a fresh checkout, create it with the following entries and substitute a strong password:
+The worker image restores packages from nuget.org by default. To choose a different feed, set `NUGET_SOURCE` in the Git-ignored `.env` next to `compose.yaml`. Compose passes the URL to the worker image build.
+
+```dotenv
+NUGET_SOURCE=https://api.nuget.org/v3/index.json
+```
+
+Compose reads SQL settings from the Git-ignored `.local/sql.env`. On a fresh checkout, create it with the following entries and substitute a strong password:
 
 ```dotenv
 MSSQL_SA_PASSWORD='your-password'

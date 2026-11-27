@@ -11,6 +11,8 @@ services:
     build:
       context: .
       dockerfile: FailoverWorker/Dockerfile
+      args:
+        NUGET_SOURCE: "${NUGET_SOURCE:-https://api.nuget.org/v3/index.json}"
     scale: 2
     depends_on:
       - sql
